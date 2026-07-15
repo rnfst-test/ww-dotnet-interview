@@ -1,0 +1,129 @@
+@page "/log"
+@rendermode InteractiveServer
+@inject WildWatchApiClient Api
+@inject NavigationManager Navigation
+
+<PageTitle>Log a sighting</PageTitle>
+
+<h1>Log a sighting</h1>
+
+@if (_species is null)
+{
+    <p><em>Loading species…</em></p>
+}
+else
+{
+    <EditForm Model="_form" OnValidSubmit="SubmitAsync">
+        <div class="mb-3">
+            <label class="form-label">Species</label>
+            <InputSelect class="form-select" @bind-Value="_form.SpeciesId">
+                <option value="0">-- Select a species --</option>
+                @foreach (var species in _species)
+                {
+                    <option value="@species.Id">@species.CommonName</option>
+                }
+            </InputSelect>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Observer name</label>
+            <InputText class="form-control" @bind-Value="_form.ObserverName" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Date observed</label>
+            <InputDate class="form-control" @bind-Value="_form.ObservedAt" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Location</label>
+            <InputText class="form-control" @bind-Value="_form.LocationName" />
+        </div>
+
+        <div class="row">
+            <div class="col mb-3">
+                <label class="form-label">Latitude</label>
+                <InputNumber class="form-control" @bind-Value="_form.Latitude" />
+            </div>
+            <div class="col mb-3">
+                <label class="form-label">Longitude</label>
+                <InputNumber class="form-control" @bind-Value="_form.Longitude" />
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Notes</label>
+            <InputTextArea class="form-control" @bind-Value="_form.Notes" rows="3" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Photos</label>
+            <InputFile class="form-control" OnChange="OnFilesChanged" multiple />
+            @if (_files.Count > 0)
+            {
+                <small class="text-muted">@_files.Count file(s) selected.</small>
+            }
+        </div>
+
+        <button type="submit" class="btn btn-primary" disabled="@_submitting">Save sighting</button>
+    </EditForm>
+
+    @if (_message is not null)
+    {
+        <div class="alert alert-success mt-3">@_message</div>
+    }
+}
+
+@code {
+    private List<SpeciesModel>? _species;
+    private readonly SightingForm _form = new() { ObservedAt = DateTime.Today };
+    private IReadOnlyList<IBrowserFile> _files = [];
+    private bool _submitting;
+    private string? _message;
+
+    protected override void OnInitialized()
+    {
+        _species = Api.GetSpeciesList();
+    }
+
+    private void OnFilesChanged(InputFileChangeEventArgs e)
+    {
+        _files = e.GetMultipleFiles(20);
+    }
+
+    private async Task SubmitAsync()
+    {
+        _submitting = true;
+        _message = null;
+
+        var model = new CreateSightingModel(
+            _form.SpeciesId,
+            _form.ObserverName,
+            _form.ObservedAt,
+            _form.LocationName,
+            _form.Latitude,
+            _form.Longitude,
+            _form.Notes);
+
+        var id = await Api.CreateSightingAsync(model);
+
+        if (_files.Count > 0)
+        {
+            await Api.UploadPhotosAsync(id, _files);
+        }
+
+        _message = "Sighting saved.";
+        _submitting = false;
+    }
+
+    private sealed class SightingForm
+    {
+        public int SpeciesId { get; set; }
+        public string ObserverName { get; set; } = string.Empty;
+        public DateTime ObservedAt { get; set; }
+        public string LocationName { get; set; } = string.Empty;
+        public double? Latitude { get; set; }
+        public double? Longitude { get; set; }
+        public string Notes { get; set; } = string.Empty;
+    }
+}

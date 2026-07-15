@@ -1,0 +1,33 @@
+## .NET / Visual Studio
+bin/
+obj/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+build/
+bld/
+[Bb]in/
+[Oo]bj/
+[Oo]ut/
+
+## User-specific files
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.userprefs
+
+## Rider / VS
+.vs/
+.idea/
+
+## Aspire / local
+**/appsettings.*.local.json
+*.dcproj.user
+
+## OS
+.DS_Store
+Thumbs.db
+
+INTERVIEWER_NOTES.md

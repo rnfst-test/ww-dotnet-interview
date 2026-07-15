@@ -1,0 +1,59 @@
+@page "/"
+@inject WildWatchApiClient Api
+
+<PageTitle>WildWatch</PageTitle>
+
+<h1>WildWatch</h1>
+
+<p class="lead">A community repository for logging wildlife observations in the field.</p>
+
+<div class="row mt-4">
+    <div class="col-md-4 mb-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title">Browse species</h5>
+                <p class="card-text">Explore the catalogue of species you can record.</p>
+                <a class="btn btn-outline-primary" href="species">View species</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title">Log a sighting</h5>
+                <p class="card-text">Record what you saw, where, and attach photos.</p>
+                <a class="btn btn-outline-primary" href="log">Log sighting</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title">Recent activity</h5>
+                <p class="card-text">See the latest sightings from the community.</p>
+                <a class="btn btn-outline-primary" href="sightings">View sightings</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (_recent is not null)
+{
+    <p class="text-muted mt-3">@_recent.Count recent sighting(s) recorded.</p>
+}
+
+@code {
+    private List<SightingSummaryModel>? _recent;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _recent = await Api.GetRecentSightingsAsync();
+        }
+        catch
+        {
+            _recent = new();
+        }
+    }
+}

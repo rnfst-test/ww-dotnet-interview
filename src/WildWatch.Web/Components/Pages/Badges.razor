@@ -1,0 +1,51 @@
+@page "/badges"
+@rendermode InteractiveServer
+@inject WildWatchApiClient Api
+
+<PageTitle>Badges</PageTitle>
+
+<h1>Badges</h1>
+
+<p>Enter an observer name to see which badges they have earned.</p>
+
+<div class="input-group mb-4" style="max-width: 480px;">
+    <input class="form-control" placeholder="Observer name" @bind="_observerName" @bind:event="oninput" />
+    <button class="btn btn-primary" @onclick="LoadAsync" disabled="@string.IsNullOrWhiteSpace(_observerName)">Show badges</button>
+</div>
+
+@if (_badges is not null)
+{
+    <div class="row">
+        @foreach (var badge in _badges)
+        {
+            <div class="col-md-6 col-lg-3 mb-3">
+                <div class="card h-100 @(badge.Earned ? "border-success" : "opacity-50")">
+                    <div class="card-body text-center">
+                        <div style="font-size: 2rem;">@(badge.Earned ? "🏅" : "🔒")</div>
+                        <h5 class="card-title">@badge.Name</h5>
+                        <p class="card-text">@badge.Description</p>
+                        @if (badge.Earned && badge.AwardedAt is not null)
+                        {
+                            <small class="text-muted">Earned @badge.AwardedAt.Value.ToString("d MMM yyyy")</small>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private string _observerName = string.Empty;
+    private List<BadgeModel>? _badges;
+
+    private async Task LoadAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_observerName))
+        {
+            return;
+        }
+
+        _badges = await Api.GetBadgesAsync(_observerName.Trim());
+    }
+}

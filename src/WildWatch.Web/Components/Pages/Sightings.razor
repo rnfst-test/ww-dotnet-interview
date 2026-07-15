@@ -1,0 +1,52 @@
+@page "/sightings"
+@inject WildWatchApiClient Api
+
+<PageTitle>Sightings</PageTitle>
+
+<h1>Recent sightings</h1>
+
+@if (_sightings is null)
+{
+    <p><em>Loading…</em></p>
+}
+else if (_sightings.Count == 0)
+{
+    <p>No sightings have been logged yet. <a href="log">Log the first one.</a></p>
+}
+else
+{
+    <div class="row">
+        @foreach (var sighting in _sightings)
+        {
+            <div class="col-md-6 col-lg-4 mb-4">
+                <div class="card h-100">
+                    @if (_photos.TryGetValue(sighting.Id, out var ids) && ids.Count > 0)
+                    {
+                        <img class="card-img-top" src="/media/@ids[0]" alt="@sighting.SpeciesCommonName" style="height: 200px; object-fit: cover;" />
+                    }
+                    <div class="card-body">
+                        <h5 class="card-title">@sighting.SpeciesCommonName</h5>
+                        <h6 class="card-subtitle mb-2 text-muted">@sighting.LocationName</h6>
+                        <p class="card-text mb-1">Observed @sighting.ObservedAt.ToString("d MMM yyyy")</p>
+                        <p class="card-text"><small class="text-muted">by @sighting.ObserverName</small></p>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private List<SightingSummaryModel>? _sightings;
+    private readonly Dictionary<int, List<int>> _photos = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _sightings = await Api.GetRecentSightingsAsync();
+
+        foreach (var sighting in _sightings.Where(s => s.PhotoCount > 0))
+        {
+            _photos[sighting.Id] = await Api.GetPhotoIdsAsync(sighting.Id);
+        }
+    }
+}

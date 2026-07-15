@@ -1,0 +1,61 @@
+@page "/species"
+@inject WildWatchApiClient Api
+
+<PageTitle>Species</PageTitle>
+
+<h1>Species catalogue</h1>
+
+@if (_species is null)
+{
+    <p><em>Loading…</em></p>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Common name</th>
+                <th>Scientific name</th>
+                <th>Category</th>
+                <th>Conservation status</th>
+                <th>Sightings</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var species in _species)
+            {
+                <tr>
+                    <td>@species.CommonName</td>
+                    <td><em>@species.ScientificName</em></td>
+                    <td>@species.Category</td>
+                    <td>@FormatStatus(species.ConservationStatus)</td>
+                    <td>@CountFor(species.Id)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<SpeciesModel>? _species;
+    private List<SpeciesStatModel> _stats = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _species = await Api.GetSpeciesAsync();
+        _stats = await Api.GetSpeciesStatsAsync();
+    }
+
+    private int CountFor(int speciesId)
+        => _stats.FirstOrDefault(s => s.SpeciesId == speciesId)?.SightingCount ?? 0;
+
+    private static string FormatStatus(ConservationStatus status) => status switch
+    {
+        ConservationStatus.LeastConcern => "Least concern",
+        ConservationStatus.NearThreatened => "Near threatened",
+        ConservationStatus.Vulnerable => "Vulnerable",
+        ConservationStatus.Endangered => "Endangered",
+        ConservationStatus.CriticallyEndangered => "Critically endangered",
+        _ => status.ToString()
+    };
+}
